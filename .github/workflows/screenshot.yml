@@ -76,7 +76,9 @@ jobs:
           # Duplicate the app's own sample documents: a list long enough to scroll under the pill
           adb shell am force-stop $P
           cat > /tmp/dup.sh <<'DUP'
-          cd /sdcard/Euro-Office/Euro-Office 2>/dev/null || exit 0
+          set -x
+          cd /sdcard/Euro-Office/Euro-Office 2>/dev/null || { echo "no sample dir"; ls /sdcard/Euro-Office; exit 0; }
+          ls | head -20
           for f in *; do
             case "$f" in *-[0-9].*) continue ;; esac
             case "$f" in *.*) e=".${f##*.}"; b="${f%.*}" ;; *) e=""; b="$f" ;; esac

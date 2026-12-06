@@ -2,6 +2,10 @@ name: screenshot
 
 on:
   workflow_dispatch:
+    inputs:
+      apk_run:
+        description: run id of the apk workflow holding the x86_64 apk
+        default: "47644630205"
 
 jobs:
   shot:
@@ -19,7 +23,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p build/out
-          gh run download 47644630205 --repo Xin00n/MobileEditors -n euro-office-apk -D /tmp/art
+          gh run download "${{ inputs.apk_run }}" --repo "$GITHUB_REPOSITORY" -n euro-office-apk -D /tmp/art
           find /tmp/art -name "*x86_64*.apk" -exec cp {} build/out/ \;
           ls -la build/out/
       - name: KVM for the emulator
@@ -37,26 +41,27 @@ jobs:
       - name: boot emulator and screenshot
         run: |
           APK=$(find build/out -name "*x86_64*.apk" | head -1)
+          mkdir -p build/out/shots
           docker run --rm --device /dev/kvm -v "$PWD":/src -w /src \
             ghcr.io/euro-office/android-emulator sh -c "
-              emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >/src/boot.log 2>&1 &
+              emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /src/build/out/emulator.log 2>&1 &
               adb wait-for-device
               until [ \"\$(adb shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 2; done
-              adb install -r '$APK'
-              adb shell am start -n eu.eurooffice.documents/catch_.me_.if_.you_.can_.MainActivity
-              sleep 12
-              adb shell screencap -p /sdcard/shot.png
-              adb pull /sdcard/shot.png /src/shot.png
-              adb shell uiautomator dump /sdcard/ui.xml
-              adb pull /sdcard/ui.xml /src/ui.xml
-              adb logcat -d -t 200 > /src/logcat.txt
+              sleep 5
+              adb exec-out screencap -p > /src/build/out/shots/01-launcher.png
+              adb install -r '$APK' || exit 1
+              adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n eu.eurooffice.documents/catch_.me_.if_.you_.can_.MainActivity
+              sleep 15
+              adb exec-out screencap -p > /src/build/out/shots/02-main.png
+              adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+              adb shell cat /sdcard/ui.xml > /src/build/out/shots/ui.xml
+              adb logcat -d > /src/build/out/shots/logcat.txt
+              adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumed' >> /src/build/out/shots/logcat.txt
             "
-          ls -la shot.png ui.xml
-      - uses: actions/upload-artifact@v4
+          ls -la build/out/shots
+      - if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: screenshot
-          path: |
-            shot.png
-            ui.xml
-            logcat.txt
-          retention-days: 3
+          path: build/out/shots
+          if-no-files-found: ignore

@@ -55,16 +55,22 @@ jobs:
           adb install -r "$1" || exit 1
           P=eu.eurooffice.documents; DIR=/data/data/$P
           adb root; adb wait-for-device; sleep 3
-          # onboarding seen, dark theme; no login portal
-          seed() {
-            adb shell "echo '<map>$2</map>' > $DIR/shared_prefs/$1.xml"
-            adb shell "chown $(adb shell stat -c %u $DIR | tr -d '\r') $DIR/shared_prefs/*.xml && restorecon $DIR/shared_prefs/*.xml"
-          }
-          adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
-          seed PreferenceUtil '<boolean name="KEY_20" value="true" />'
-          seed ThemePreferencesTools '<int name="mode" value="2" />'
+          U=$(adb shell stat -c %u $DIR | tr -d '\r')
+          # SharedPreferences: onboarding seen, dark theme
+          cat > /tmp/PreferenceUtil.xml <<'XML'
+          <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+          <map><boolean name="KEY_20" value="true" /></map>
+          XML
+          cat > /tmp/ThemePreferencesTools.xml <<'XML'
+          <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+          <map><int name="mode" value="2" /></map>
+          XML
+          adb shell mkdir -p /data/local/tmp/seed
+          adb push /tmp/PreferenceUtil.xml /tmp/ThemePreferencesTools.xml /data/local/tmp/seed/
+          adb shell "mkdir -p $DIR/shared_prefs && cp /data/local/tmp/seed/*.xml $DIR/shared_prefs/ && chown -R $U $DIR/shared_prefs && restorecon -R $DIR/shared_prefs && ls -la $DIR/shared_prefs"
           adb shell cmd uimode night yes
-          adb shell monkey -p $P -c android.intent.category.LAUNCHER 1
+          adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
+          adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/app.editors.manager.ui.activities.main.MainActivity
           sleep 25
           adb exec-out screencap -p > /src/build/out/shots/02-main.png
           adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1

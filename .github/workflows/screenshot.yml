@@ -22,6 +22,18 @@ jobs:
           gh run download 47644630205 --repo Xin00n/MobileEditors -n euro-office-apk -D /tmp/art
           find /tmp/art -name "*x86_64*.apk" -exec cp {} build/out/ \;
           ls -la build/out/
+      - name: KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: docker/setup-buildx-action@v3
+      - name: Emulator image
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e
+        with:
+          source: build
+          targets: emulator
+          load: true
       - name: boot emulator and screenshot
         run: |
           APK=$(find build/out -name "*x86_64*.apk" | head -1)

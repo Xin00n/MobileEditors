@@ -70,6 +70,16 @@ jobs:
           adb shell "mkdir -p $DIR/shared_prefs && cp /data/local/tmp/seed/*.xml $DIR/shared_prefs/ && chown -R $U $DIR/shared_prefs && restorecon -R $DIR/shared_prefs && ls -la $DIR/shared_prefs"
           adb shell cmd uimode night yes
           adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
+          # On-device storage: a few documents, so the list scrolls under the glass
+          adb shell appops set $P MANAGE_EXTERNAL_STORAGE allow 2>/dev/null
+          adb shell mkdir -p /sdcard/Documents
+          for i in 1 2 3 4 5 6; do
+            printf '%%PDF-1.4\n' > /tmp/sample-$i.pdf
+            printf '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>' > /tmp/ct.xml
+            (cd /tmp && zip -q sample-$i.docx ct.xml && zip -q sample-$i.xlsx ct.xml)
+          done
+          adb push /tmp/sample-*.docx /tmp/sample-*.xlsx /tmp/sample-*.pdf /sdcard/Documents/ > /dev/null
+          adb shell ls /sdcard/Documents
           adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/app.editors.manager.ui.activities.main.MainActivity
           sleep 25
           adb exec-out screencap -p > /src/build/out/shots/02-main.png

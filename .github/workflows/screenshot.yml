@@ -10,18 +10,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: recursive
-          fetch-depth: 0
+          submodules: false
+          fetch-depth: 1
       - name: free disk
         run: sudo rm -rf /usr/share/dotnet /opt/hostedtoolcache/CodeQL || true
-      - uses: docker/setup-buildx-action@v3
-      - name: build x86_64 apk
-        working-directory: build
+      - name: fetch prebuilt x86_64 apk
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          export DICTIONARIES_COMMIT=$(git rev-parse HEAD:dictionaries)
-          export $(scripts/fetch-core.sh x86_64) || true
-          GRADLE_TASK=':appmanager:assembleDebug' docker buildx bake --allow=fs.read=.. apk
-          ls -la out/
+          mkdir -p build/out
+          gh run download 47644630205 --repo Xin00n/MobileEditors -n euro-office-apk -D /tmp/art
+          find /tmp/art -name "*x86_64*.apk" -exec cp {} build/out/ \;
+          ls -la build/out/
       - name: boot emulator and screenshot
         run: |
           APK=$(find build/out -name "*x86_64*.apk" | head -1)

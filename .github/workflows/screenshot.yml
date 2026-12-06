@@ -73,27 +73,11 @@ jobs:
           adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/app.editors.manager.ui.activities.main.MainActivity
           sleep 25
           adb exec-out screencap -p > /src/build/out/shots/02-main.png
-          adb shell am force-stop $P
-          # A folder shared through the Storage Access Framework, so the app can read it
-          adb shell mkdir -p /sdcard/EO
-          adb shell 'find /sdcard -maxdepth 5 -type d 2>/dev/null | head -30; find /sdcard -maxdepth 6 -name "*.docx" 2>/dev/null | head'
-          adb shell 'D=$(dirname "$(find /sdcard -name "*.docx" 2>/dev/null | head -1)"); echo DIR=$D
-            [ -n "$D" ] || exit 0; mkdir -p /sdcard/EO
-            for f in "$D"/*; do [ -f "$f" ] || continue; n=$(basename "$f")
-              for i in 1 2 3 4 5 6 7 8; do cp "$f" "/sdcard/EO/${n%.*}-$i.${n##*.}"; done; done
-            ls /sdcard/EO | wc -l'
-          adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/app.editors.manager.ui.activities.main.MainActivity
-          sleep 20
-          adb shell input swipe 540 1200 540 600 400
-          sleep 2
-          adb shell input swipe 540 1200 540 600 400
-          sleep 4
-          adb exec-out screencap -p > /src/build/out/shots/05-list-scrolled.png
-          # Settings list, also scrolls under the pill
+          # Settings: a list that scrolls under the pill
           adb shell input tap 945 2250
           sleep 6
           adb exec-out screencap -p > /src/build/out/shots/03-settings.png
-          adb shell input swipe 540 1600 540 900 300
+          adb shell input swipe 540 1600 540 700 400
           sleep 4
           adb exec-out screencap -p > /src/build/out/shots/04-settings-scrolled.png
           adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1

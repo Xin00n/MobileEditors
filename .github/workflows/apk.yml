@@ -31,7 +31,7 @@ jobs:
       - name: build apk
         working-directory: build
         env:
-          GRADLE_TASK: ':appmanager:assembleRelease'
+          GRADLE_TASK: ":appmanager:assembleRelease"
         run: |
           export DICTIONARIES_COMMIT=$(git rev-parse HEAD:dictionaries)
           export $(scripts/fetch-core.sh arm64-v8a x86_64) || true

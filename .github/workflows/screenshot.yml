@@ -70,23 +70,23 @@ jobs:
           adb shell "mkdir -p $DIR/shared_prefs && cp /data/local/tmp/seed/*.xml $DIR/shared_prefs/ && chown -R $U $DIR/shared_prefs && restorecon -R $DIR/shared_prefs && ls -la $DIR/shared_prefs"
           adb shell cmd uimode night yes
           adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
-          # On-device storage (works without MANAGE_EXTERNAL_STORAGE on the app's own folder)
-          adb shell appops set $P MANAGE_EXTERNAL_STORAGE allow 2>/dev/null
-          # More rows, so the list scrolls with content under the glass pill: the app's own
-          # bundled samples copied under numbered names (real documents, not stubs)
-          adb shell 'D=/sdcard/Euro-Office/Euro-Office; mkdir -p $D; for f in "$D"/*; do
-              [ -f "$f" ] || continue; e="${f##*.}"; b="${f%.*}";
-              for i in 1 2 3 4 5 6 7 8; do cp "$f" "$b-$i.$e"; done; done; ls $D | wc -l'
           adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/app.editors.manager.ui.activities.main.MainActivity
           sleep 25
           adb exec-out screencap -p > /src/build/out/shots/02-main.png
-          # Long list under the glass pill: what the refraction is for
+          # Duplicate the app's own sample documents: a list long enough to scroll under the pill
+          adb shell am force-stop $P
+          adb shell 'D=/sdcard/Euro-Office/Euro-Office; mkdir -p $D; cd $D; for f in *; do
+            case "$f" in *-[0-9].*) continue;; esac
+            case "$f" in *.*) e=".${f##*.}"; b="${f%.*}";; *) e=""; b="$f";; esac
+            i=1; while [ $i -le 8 ]; do cp "$f" "$b-$i$e"; i=$((i+1)); done; done; ls | wc -l'
+          adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/app.editors.manager.ui.activities.main.MainActivity
+          sleep 20
           adb shell input swipe 540 1200 540 600 400
           sleep 2
           adb shell input swipe 540 1200 540 600 400
           sleep 4
           adb exec-out screencap -p > /src/build/out/shots/05-list-scrolled.png
-          # Settings list scrolls under the glass bar: the refraction case
+          # Settings list, also scrolls under the pill
           adb shell input tap 945 2250
           sleep 6
           adb exec-out screencap -p > /src/build/out/shots/03-settings.png

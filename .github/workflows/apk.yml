@@ -1,6 +1,6 @@
 name: apk
 
-"on":
+on:
   workflow_dispatch:
   push:
     branches: [main]
@@ -24,14 +24,8 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: gradle-
-      - name: keystore
-        run: |
-          echo "${{ secrets.EO_KEYSTORE_BASE64 }}" | base64 -d > /tmp/ks.p12
-          echo "EO_KEYSTORE_FILE=/tmp/ks.p12" >> "$GITHUB_ENV"
       - name: build apk
         working-directory: build
-        env:
-          GRADLE_TASK: ":appmanager:assembleRelease"
         run: |
           export DICTIONARIES_COMMIT=$(git rev-parse HEAD:dictionaries)
           export $(scripts/fetch-core.sh arm64-v8a x86_64) || true
@@ -42,25 +36,3 @@ jobs:
           name: euro-office-apk
           path: build/out/*.apk
           retention-days: 7
-
-  debug:
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 360
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          fetch-depth: 0
-      - uses: docker/setup-buildx-action@v3
-      - name: build debug apk
-        working-directory: build
-        run: |
-          export DICTIONARIES_COMMIT=$(git rev-parse HEAD:dictionaries)
-          export $(scripts/fetch-core.sh arm64-v8a x86_64) || true
-          docker buildx bake --allow=fs.read=.. apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: euro-office-debug
-          path: build/out/*.apk
-          retention-days: 3

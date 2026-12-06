@@ -73,6 +73,13 @@ jobs:
           adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/app.editors.manager.ui.activities.main.MainActivity
           sleep 25
           adb exec-out screencap -p > /src/build/out/shots/02-main.png
+          # Settings list scrolls under the glass bar: the refraction case
+          adb shell input tap 945 2250
+          sleep 6
+          adb exec-out screencap -p > /src/build/out/shots/03-settings.png
+          adb shell input swipe 540 1600 540 900 300
+          sleep 4
+          adb exec-out screencap -p > /src/build/out/shots/04-settings-scrolled.png
           adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
           adb shell cat /sdcard/ui.xml > /src/build/out/shots/ui.xml
           adb logcat -d > /src/build/out/shots/logcat.txt

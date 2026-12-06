@@ -24,8 +24,16 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: gradle-
+      - name: keystore
+        env:
+          KS_B64: ${{ secrets.EO_KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$KS_B64" | base64 -d > /tmp/ks.p12
+          echo "EO_KEYSTORE_FILE=/tmp/ks.p12" >> "$GITHUB_ENV"
       - name: build apk
         working-directory: build
+        env:
+          GRADLE_TASK: ':appmanager:assembleRelease'
         run: |
           export DICTIONARIES_COMMIT=$(git rev-parse HEAD:dictionaries)
           export $(scripts/fetch-core.sh arm64-v8a x86_64) || true

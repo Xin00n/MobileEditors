@@ -76,9 +76,12 @@ jobs:
           adb shell am force-stop $P
           # A folder shared through the Storage Access Framework, so the app can read it
           adb shell mkdir -p /sdcard/EO
-          adb shell 'D=/sdcard/Euro-Office/Euro-Office; [ -d $D ] && for f in $D/*; do
-            [ -f "$f" ] || continue; n=$(basename "$f"); cp "$f" "/sdcard/EO/$n";
-            for i in 1 2 3 4 5 6 7 8; do cp "$f" "/sdcard/EO/${n%.*}-$i.${n##*.}"; done; done; ls /sdcard/EO | wc -l'
+          adb shell 'ls -d /sdcard/Euro* /sdcard/Android/data/*/files/* 2>/dev/null; find /sdcard -name "*.docx" 2>/dev/null | head -20'
+          adb shell 'D=$(dirname "$(find /sdcard -name "*.docx" 2>/dev/null | head -1)"); echo DIR=$D
+            [ -n "$D" ] || exit 0; mkdir -p /sdcard/EO
+            for f in "$D"/*; do [ -f "$f" ] || continue; n=$(basename "$f")
+              for i in 1 2 3 4 5 6 7 8; do cp "$f" "/sdcard/EO/${n%.*}-$i.${n##*.}"; done; done
+            ls /sdcard/EO | wc -l'
           adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/app.editors.manager.ui.activities.main.MainActivity
           sleep 20
           adb shell input swipe 540 1200 540 600 400

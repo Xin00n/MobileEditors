@@ -1,0 +1,50 @@
+name: screenshot
+
+on:
+  workflow_dispatch:
+
+jobs:
+  shot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - name: free disk
+        run: sudo rm -rf /usr/share/dotnet /opt/hostedtoolcache/CodeQL || true
+      - uses: docker/setup-buildx-action@v3
+      - name: build x86_64 apk
+        working-directory: build
+        run: |
+          export DICTIONARIES_COMMIT=$(git rev-parse HEAD:dictionaries)
+          export $(scripts/fetch-core.sh x86_64) || true
+          GRADLE_TASK=':appmanager:assembleDebug' docker buildx bake --allow=fs.read=.. apk
+          ls -la out/
+      - name: boot emulator and screenshot
+        run: |
+          APK=$(find build/out -name "*x86_64*.apk" | head -1)
+          docker run --rm --device /dev/kvm -v "$PWD":/src -w /src \
+            ghcr.io/euro-office/android-emulator sh -c "
+              emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >/src/boot.log 2>&1 &
+              adb wait-for-device
+              until [ \"\$(adb shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 2; done
+              adb install -r '$APK'
+              adb shell am start -n eu.eurooffice.documents/catch_.me_.if_.you_.can_.MainActivity
+              sleep 12
+              adb shell screencap -p /sdcard/shot.png
+              adb pull /sdcard/shot.png /src/shot.png
+              adb shell uiautomator dump /sdcard/ui.xml
+              adb pull /sdcard/ui.xml /src/ui.xml
+              adb logcat -d -t 200 > /src/logcat.txt
+            "
+          ls -la shot.png ui.xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshot
+          path: |
+            shot.png
+            ui.xml
+            logcat.txt
+          retention-days: 3

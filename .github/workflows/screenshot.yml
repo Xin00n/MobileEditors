@@ -73,15 +73,12 @@ jobs:
           adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/app.editors.manager.ui.activities.main.MainActivity
           sleep 25
           adb exec-out screencap -p > /src/build/out/shots/02-main.png
-          # Duplicate the app's own sample documents: a list long enough to scroll under the pill
           adb shell am force-stop $P
-          cat > /tmp/dup.sh <<'DUP'
-          set -x
-          set -x
-          find /sdcard -maxdepth 4 -name '*.docx' > /tmp/found.txt
-          cat /tmp/found.txt
-          adb push /tmp/dup.sh /data/local/tmp/dup.sh > /dev/null
-          adb shell sh /data/local/tmp/dup.sh
+          # A folder shared through the Storage Access Framework, so the app can read it
+          adb shell mkdir -p /sdcard/EO
+          adb shell 'D=/sdcard/Euro-Office/Euro-Office; [ -d $D ] && for f in $D/*; do
+            [ -f "$f" ] || continue; n=$(basename "$f"); cp "$f" "/sdcard/EO/$n";
+            for i in 1 2 3 4 5 6 7 8; do cp "$f" "/sdcard/EO/${n%.*}-$i.${n##*.}"; done; done; ls /sdcard/EO | wc -l'
           adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/app.editors.manager.ui.activities.main.MainActivity
           sleep 20
           adb shell input swipe 540 1200 540 600 400

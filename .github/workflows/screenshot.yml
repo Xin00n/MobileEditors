@@ -76,7 +76,7 @@ jobs:
           adb shell am force-stop $P
           # A folder shared through the Storage Access Framework, so the app can read it
           adb shell mkdir -p /sdcard/EO
-          adb shell 'ls -d /sdcard/Euro* /sdcard/Android/data/*/files/* 2>/dev/null; find /sdcard -name "*.docx" 2>/dev/null | head -20'
+          adb shell 'find /sdcard -maxdepth 5 -type d 2>/dev/null | head -30; find /sdcard -maxdepth 6 -name "*.docx" 2>/dev/null | head'
           adb shell 'D=$(dirname "$(find /sdcard -name "*.docx" 2>/dev/null | head -1)"); echo DIR=$D
             [ -n "$D" ] || exit 0; mkdir -p /sdcard/EO
             for f in "$D"/*; do [ -f "$f" ] || continue; n=$(basename "$f")

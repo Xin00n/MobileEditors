@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: false
+          submodules: recursive
           fetch-depth: 1
       - name: free disk
         run: sudo rm -rf /usr/share/dotnet /opt/hostedtoolcache/CodeQL || true
@@ -38,6 +38,9 @@ jobs:
           source: build
           targets: emulator
           load: true
+          set: |
+            emulator.cache-from=type=gha,scope=emulator
+            emulator.cache-to=type=gha,mode=max,scope=emulator
       - name: boot emulator and screenshot
         run: |
           APK=$(find build/out -name "*x86_64*.apk" | head -1)
